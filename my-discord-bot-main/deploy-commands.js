@@ -19,15 +19,18 @@ const GUILD_IDS = [
   '1362098140328493246',
 ];
 
+// Each server is deployed on its own, so one failing can't block the others.
 (async () => {
-  try {
-    console.log(`Deploying ${commands.length} commands to ${GUILD_IDS.length} guilds...`);
-    for (const guildId of GUILD_IDS) {
-      await rest.put(Routes.applicationGuildCommands(process.env.CLIENT_ID, guildId), { body: commands });
-      console.log(`✅ Deployed to guild ${guildId}`);
+  console.log(`Deploying ${commands.length} commands to ${GUILD_IDS.length} guilds...`);
+  let failed = 0;
+  for (const guildId of GUILD_IDS) {
+    try {
+      const result = await rest.put(Routes.applicationGuildCommands(process.env.CLIENT_ID, guildId), { body: commands });
+      console.log(`✅ Deployed ${result.length} commands to guild ${guildId}`);
+    } catch (error) {
+      failed++;
+      console.error(`❌ Failed for guild ${guildId}: ${error.message}`);
     }
-    console.log('All done! Commands are live instantly in both servers.');
-  } catch (error) {
-    console.error(error);
   }
+  console.log(failed ? `Finished with ${failed} failed guild(s), see above.` : 'All done! Commands are live.');
 })();
